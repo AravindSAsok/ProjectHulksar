@@ -289,3 +289,14 @@ Append-only record of meaningful implementation and operational changes.
 - Verification: pending GitHub Actions and Vercel checks. No authenticated browser session or real account write/read test has been run yet.
 - Commit/deployment: pending direct push to main.
 - Remaining risks: verify notes and ending balance persist after refresh and across period switching in an authenticated session.
+
+
+## 2026-12-21 — Clear saved-state feedback for messCulator notes
+
+- Goal: make it obvious when a period's notes have been saved and prevent redundant Save notes taps until the content changes.
+- UI: after saving, the button becomes disabled and changes to “Notes saved ✓”. Editing the textarea re-enables it and shows “Unsaved changes”. A short confirmation toast appears after each save. Switching calculation periods restores that period's saved-state button label and state.
+- Persistence/data impact: no API, MongoDB schema, collection, or calculation changes. Notes continue to use the existing per-period snapshot and existing local/cloud save flow.
+- Documentation: updated AGENTS.md, agent.md and README.md to describe the saved-state feedback.
+- Verification: source-level anchor checks and review only in this GitHub-connected session. Local `npm run check`, `npm run build`, browser interaction tests and authenticated save/reload tests were not run here; GitHub Actions and Vercel deployment will be checked for this exact commit.
+- Commit/deployment: pending single-commit update to `main`.
+- Remaining risks: confirm the toast and disabled/enabled states in a real browser, including after switching periods.
