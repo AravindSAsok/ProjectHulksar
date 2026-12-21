@@ -54,7 +54,7 @@ Use the existing modules and storage abstractions. Do not introduce a second com
 - Uses five app-prefixed collections in the shared MongoDB Atlas database: `messculator_budgets`, `messculator_people`, `messculator_expenses`, `messculator_expense_splits`, and `messculator_borrowings`.
 - API derives ownership from `authenticateRequest`, validates incoming state and saves a complete per-user snapshot transactionally. The client serializes writes and retains localStorage as a fallback.
 - First-time local-to-cloud migration requires explicit confirmation; an existing account budget is not silently overwritten by device data.
-- Keep amounts as integer paise, validate that custom allocations sum exactly to each expense, and preserve historical allocation names when active people are removed.
+- Keep amounts as integer paise, validate that custom allocations sum exactly to each expense, and preserve historical allocation names when active people are removed. The prominent dashboard Budget balance is the active period's starting budget minus that period's expenses; it must update after expense add/edit/delete. Display the original starting amount separately as Total budget. Do not include borrowings or the optional ending balance in this figure.
 - Store an optional ending `balance` in the existing per-user `messculator_budgets.periods` array, in integer paise. It records the amount remaining at the end of that calculation period and is never derived from or included in budget/expense/borrowing calculations. A blank value is omitted; periods missing the field stay unset on API reads. Preserve old period budgets and transaction data.
 
 ## Shared database and collection naming

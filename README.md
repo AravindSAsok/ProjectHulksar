@@ -38,7 +38,7 @@ The API creates the collections and their indexes on the first authenticated mes
 
 ### Calculation-period financial reports
 
-- The calculation selector is the active workspace: each user-created period has its own starting budget, optional ending balance, expense list, borrowing list, totals and report. New expenses and borrowings are recorded in the selected period; choosing an older period loads its records for review and editing.
+- The calculation selector is the active workspace: each user-created period has its own starting budget, optional ending balance, expense list, borrowing list, totals and report. New expenses and borrowings are recorded in the selected period; choosing an older period loads its records for review and editing. The main dashboard Budget balance is the selected period's starting budget minus its expenses and updates when expenses are added, edited or removed; the original starting amount remains visible as Total budget. Borrowed funds and the optional ending balance do not affect this figure.
 - Expense amounts/names and borrowing amounts/lender names can be edited or removed from their selected month. Changing an expense amount redistributes its saved allocation evenly across its existing recipients.
 - Borrowing transactions include an optional “Borrowed from” name. Leaving it blank is supported and existing borrowing records remain valid.
 - New borrowing transactions are stored individually with timestamps and an optional lender name. Old aggregate borrowing is preserved but is not attributed to a month because its historical transaction dates are unavailable.

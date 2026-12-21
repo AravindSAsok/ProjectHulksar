@@ -300,3 +300,16 @@ Append-only record of meaningful implementation and operational changes.
 - Verification: source-level anchor checks and review only in this GitHub-connected session. Local `npm run check`, `npm run build`, browser interaction tests and authenticated save/reload tests were not run here; GitHub Actions and Vercel deployment will be checked for this exact commit.
 - Commit/deployment: pending single-commit update to `main`.
 - Remaining risks: confirm the toast and disabled/enabled states in a real browser, including after switching periods.
+
+
+## 2026-12-21 — Make the main messCulator balance decrease with expenses
+
+- Goal: ensure the prominent dashboard balance reflects the remaining amount from the selected period's starting budget as expenses are recorded.
+- Root cause: expense totals and the smaller “Budget left” figure were already calculated as starting budget minus expenses, but the prominent “YOUR TOTAL BUDGET” display was bound to the unchanged starting-budget value. Users therefore saw no change in the main balance after adding an expense.
+- UI: relabelled the prominent value “BUDGET BALANCE” and bind it to `budget - expenses`. The original starting amount is now shown separately as “Total budget”. The existing Expenses and Borrowed figures remain separate.
+- Calculation contract: `budgetBalance = period.budget - sum(expenses for active period)`. It can go below zero when overspent. Borrowed funds are excluded from this figure; they continue to contribute only to Available cash. The optional manually entered ending balance remains independent and is not read by calculations.
+- Update behavior: the existing render path recalculates the value after expense add, edit, delete, period selection and budget edits; no new state, API, collection, migration or data rewrite was introduced.
+- Files changed: `src/pages/messculator.astro`, `AGENTS.md`, `agent.md`, `README.md`, `docs/DEVELOPMENT_LOG.md`.
+- Verification: reviewed the full active-period render calculation and all expense mutation handlers; confirmed each mutation calls `render()`, which updates the main balance from the active period's budget and expenses. Source-anchor checks completed. Local `npm run check`, `npm run build`, and browser/account interaction tests were not run in this GitHub-connected session; GitHub Actions and Vercel will be checked for the exact pushed commit.
+- Commit/deployment: pending one direct commit to `main`; Vercel deployment SHA and status to be checked after push.
+- Remaining risks: no signed-in browser test was available to verify the visual update against the user's live account data.
