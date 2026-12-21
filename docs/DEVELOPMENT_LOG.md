@@ -262,3 +262,16 @@ Append-only record of meaningful implementation and operational changes.
 - Verification: pending GitHub Actions and Vercel deployment checks. No local runtime was available in this GitHub-connected workflow, so local `npm run check`, `npm run build`, authenticated persistence tests and browser interaction tests were not run here.
 - Commit/deployment: pending direct push to `main`; deployment SHA/status to be checked after push.
 - Remaining risk: older records that already contain a numeric balance are retained as entered; the app cannot infer whether an old zero was deliberately entered or was the former default.
+
+
+## 2026-12-21 — Separate messCulator ending balance from starting budget
+
+- Goal: make the optional ending balance behave as a period-close record, not as another input in the starting-budget workflow.
+- Root cause: although the balance was already optional and excluded from financial calculations, it shared the “Edit calculation budget” dialog and save handler. This made it appear to be part of setting the starting budget.
+- UI: added a dedicated “Set ending balance” / “Edit ending balance” action and a separate period-close dialog. The budget dialog now edits only the starting budget. The ending-balance dialog allows a blank value to clear/unset the record.
+- Behavior: ending balance remains per-period and manually entered. Its save handler updates only `period.balance`; budget save updates only `period.budget`. The displayed amount remains “Not set” until entered. No calculations read the ending balance.
+- Data/API/security impact: no API or schema change; retains integer-paise storage in the existing user-scoped `messculator_budgets.periods` snapshot. No new collection, migration, or user-data rewrite.
+- Documentation: updated `AGENTS.md`, `agent.md`, and `README.md` with the separate-editor contract.
+- Verification: pending GitHub Actions and Vercel deployment checks. This GitHub-only workflow does not run local `npm run check` or `npm run build`; no authenticated browser interaction test has been run.
+- Commit/deployment: pending direct push to `main`.
+- Remaining risks: verify the dedicated editor and period switching in an authenticated browser after deployment; verify the exact deployed commit SHA before calling it live.
