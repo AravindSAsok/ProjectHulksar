@@ -46,7 +46,7 @@ Use the existing modules and storage abstractions. Do not introduce a second com
 - App preferences use `/api/app-preferences` and user-scoped `hulksar_app_preferences`, with localStorage fallback. Never trust a client-supplied userId.
 
 ## messCulator module
-- The calculation-period selector is the active workspace: each user-created period has an independent budget and manually entered `balance`; expenses/borrowings are scoped by `periodId`. Past periods remain editable; changing the selection must not reset or overwrite another period. Legacy aggregate borrowed money remains unattributed because its date is unknown.
+- The calculation-period selector is the active workspace: each user-created period has an independent budget and an optional manually entered ending `balance`; expenses/borrowings are scoped by `periodId`. Past periods remain editable; changing the selection must not reset or overwrite another period. Legacy aggregate borrowed money remains unattributed because its date is unknown.
 - `Export all data (.txt)` is a client-side UTF-8 export of all months, budgets, people, expense allocations, dated borrowings/lender names and legacy undated borrowed money. Keep the export self-explanatory for humans and LLMs (schema notes, ISO timestamps, record IDs, INR and paise) and wait for initial cloud load; do not upload the file.
 - Borrowing entries accept an optional lender name (maximum 80 characters); blank and legacy missing values are valid.
 
@@ -55,7 +55,7 @@ Use the existing modules and storage abstractions. Do not introduce a second com
 - API derives ownership from `authenticateRequest`, validates incoming state and saves a complete per-user snapshot transactionally. The client serializes writes and retains localStorage as a fallback.
 - First-time local-to-cloud migration requires explicit confirmation; an existing account budget is not silently overwritten by device data.
 - Keep amounts as integer paise, validate that custom allocations sum exactly to each expense, and preserve historical allocation names when active people are removed.
-- Store each period’s independent `balance` in the existing per-user `messculator_budgets.periods` array, in integer paise. Do not derive it from budget/expenses/borrowings. Legacy periods missing the field migrate to zero on authenticated GET; preserve old period budgets and transaction data.
+- Store an optional ending `balance` in the existing per-user `messculator_budgets.periods` array, in integer paise. It records the amount remaining at the end of that calculation period and is never derived from or included in budget/expense/borrowing calculations. A blank value is omitted; periods missing the field stay unset on API reads. Preserve old period budgets and transaction data.
 
 ## Shared database and collection naming
 - All mini-apps share the MongoDB Atlas database configured by `MONGODB_DB_NAME` (default `hulksar`); do not create a separate database per app.
@@ -264,6 +264,6 @@ Task deletion is a soft archive. If a DELETE request fails or its response is lo
 
 ## messCulator user-defined calculation cycles
 
-- Do not assume a new budget starts on the first day of a calendar month. Users create calculation periods manually with a start date, optional end date and optional name. Each period also stores its own independent, manually entered `balance` in integer paise.
+- Do not assume a new budget starts on the first day of a calendar month. Users create calculation periods manually with a start date, optional end date and optional name. Each period may store an optional, manually entered ending `balance` in integer paise; a blank value remains unset and does not affect calculations.
 - Keep each period's budget independent and tag expense/borrowing records with `periodId`. Preserve old monthly data by migrating it into legacy periods; never discard historical amounts or transaction timestamps.
 - Validate period metadata in `/api/messculator`; preserve authenticated per-user storage and update README, AGENTS and the development log for future changes.
