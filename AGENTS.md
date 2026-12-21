@@ -27,9 +27,9 @@ Priorities: (1) protect user data and account boundaries, (2) preserve existing 
 - Every user-owned record includes `userId`; derive it only from `authenticateRequest` and scope every query/mutation to that verified ID.
 - messCulator collection contract: `messculator_budgets`, `messculator_people`, `messculator_expenses`, `messculator_expense_splits`, and `messculator_borrowings`. Create indexes on first authenticated API access. Its full snapshot writes must run in a MongoDB transaction; do not run parallel operations inside a transaction.
 - messCulator stores money as integer paise, keeps borrowed funds separate from original budget, validates custom allocations to equal the expense total, and retains historical split names after a person is removed.
-- Monthly workspaces are keyed by `YYYY-MM`; each month has an independent starting budget in `monthlyBudgets`, while expenses and borrowing records are filtered by their `createdAt` month. Selecting a past month must load its existing records and allow editing/removal without moving or clearing other months.
+- Calculation periods are user-created and each period owns its starting budget plus an independently entered `balance` (integer paise). Selecting a past period must load its own balance and records without moving or clearing other periods.
 - Borrowing records may include an optional `lender` string (maximum 80 characters). Blank lender names are valid; preserve legacy records without the field.
-- Keep `budgetPaise` as a backward-compatible current-workspace snapshot while persisting the full `monthlyBudgets` map in the same user-scoped budget document. Do not create a new collection or overwrite other months when saving one month.
+- Persist each period’s `budget` and independent `balance` in the existing user-scoped `messculator_budgets.periods` array. Keep legacy `budgetPaise` and `monthlyBudgets` compatibility; do not create a new collection.
 
 ## Data ownership and security (non-negotiable)
 - Use the shared MongoDB Atlas database (default name `hulksar`) for current application and account data. Do not create a separate database per mini-app or introduce new Supabase Postgres application writes.
@@ -82,7 +82,7 @@ Priorities: (1) protect user data and account boundaries, (2) preserve existing 
 - messCulator uses five app-prefixed collections in the shared `hulksar` database: `messculator_budgets`, `messculator_people`, `messculator_expenses`, `messculator_expense_splits`, and `messculator_borrowings`.
 - The API derives `userId` from `authenticateRequest`, validates the full state, and atomically replaces only that user's messCulator records in a MongoDB transaction. The browser serializes writes and keeps localStorage as a fallback.
 - Existing device-only data must not be silently assigned to an account. Ask before uploading it on first sync; if the account already has a budget, ask before replacing the device copy.
-- Monetary values are integer paise. Custom allocations must total the expense amount exactly; equal splits distribute remainder paise deterministically. Borrowed funds are separate from the original budget.
+- Monetary values, including each period’s independent `balance`, are integer paise. Balance is manually entered and must never be derived from budget, expenses or borrowing. Custom allocations must total the expense amount exactly; equal splits distribute remainder paise deterministically. Borrowed funds are separate from the original budget.
 - The original budget balance is `budget - expenses` and may be negative. Available cash is `budget + borrowed - expenses`. Preserve historical allocation names when a person is removed. Validate user-entered amounts and escape names/expense labels before rendering HTML.
 
 ## Release tracking\n- A successful deployment for an earlier commit does not prove the latest `main` commit is live. Verify the exact deployed SHA and report any deployment quota/permission blocker; never claim a later commit is deployed by inference.\n\n## Development workflow
@@ -118,6 +118,6 @@ Every agent task must report: root cause or goal, files changed, user-visible be
 ## messCulator calculation periods
 
 - Calculation cycles are explicitly user-created, not calendar-month-driven. A user starts a new period at any time, supplies a required start date, may set an optional end date, and may give it an optional display name.
-- Each period owns its starting budget and receives new expenses/borrowings until another period is selected. Selecting an old period allows reviewing/editing its records. No automatic month rollover or reset is performed.
+- Each period owns its starting budget, independent manually entered `balance`, and receives new expenses/borrowings until another period is selected. Selecting an old period restores its saved balance and records. No automatic month rollover or reset is performed. Existing periods without `balance` migrate idempotently to `balance: 0` on authenticated API GET.
 - Persist period metadata and each transaction's `periodId` in the existing user-scoped messCulator state. Keep backward compatibility: migrate legacy `monthlyBudgets` and expense/borrowing records without `periodId` into `legacy-YYYY-MM` periods without deleting or changing amounts/timestamps. Continue to validate periods server-side and keep all reads/writes scoped to the authenticated user.
 - TXT export must enumerate user-defined periods and associate each expense/borrowing with its period, while preserving any legacy undated borrowing separately.

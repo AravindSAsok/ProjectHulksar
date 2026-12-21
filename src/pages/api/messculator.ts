@@ -11,7 +11,7 @@ type Allocation = { personId: string; name: string; amount: number };
 type Expense = { id: string; name: string; amount: number; allocations: Allocation[]; createdAt: string; periodId?: string };
 type Borrowing = { id: string; amount: number; createdAt: string; lender?: string; periodId?: string };
 type MonthlyBudgets = Record<string, number>;
-type CalculationPeriod = { id: string; name: string; startDate: string; endDate: string; budget: number; legacyMonth?: string };
+type CalculationPeriod = { id: string; name: string; startDate: string; endDate: string; budget: number; balance: number; legacyMonth?: string };
 type MessculatorState = { budget: number; monthlyBudgets?: MonthlyBudgets; periods?: CalculationPeriod[]; borrowed: number; legacyBorrowed: number; borrowings: Borrowing[]; people: Person[]; expenses: Expense[] };
 
 const COLLECTIONS = {
@@ -63,7 +63,7 @@ function parseState(value: unknown): MessculatorState | null {
   if (!isRecord(value) || !validPaise(value.budget) || !validPaise(value.borrowed) ||
       !Array.isArray(value.people) || value.people.length > 100 ||
       (value.monthlyBudgets !== undefined && (!isRecord(value.monthlyBudgets) || Object.entries(value.monthlyBudgets).length > 120 || Object.entries(value.monthlyBudgets).some(([month, amount]) => !validMonthKey(month) || !validPaise(amount)))) ||
-      (value.periods !== undefined && (!Array.isArray(value.periods) || value.periods.length > 500 || value.periods.some(period => !isRecord(period) || !validId(period.id) || typeof period.name !== "string" || period.name.length > 60 || typeof period.startDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.startDate) || (period.endDate !== "" && (typeof period.endDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.endDate) || period.endDate < period.startDate)) || !validPaise(period.budget)))) ||
+      (value.periods !== undefined && (!Array.isArray(value.periods) || value.periods.length > 500 || value.periods.some(period => !isRecord(period) || !validId(period.id) || typeof period.name !== "string" || period.name.length > 60 || typeof period.startDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.startDate) || (period.endDate !== "" && (typeof period.endDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.endDate) || period.endDate < period.startDate)) || !validPaise(period.budget) || (period.balance !== undefined && !validPaise(period.balance))))) ||
       !Array.isArray(value.expenses) || value.expenses.length > 5000 ||
       (value.borrowings !== undefined && (!Array.isArray(value.borrowings) || value.borrowings.length > 5000)) ||
       (value.legacyBorrowed !== undefined && !validPaise(value.legacyBorrowed))) return null;
@@ -113,7 +113,7 @@ function parseState(value: unknown): MessculatorState | null {
   const legacyBorrowed = value.legacyBorrowed === undefined ? (value.borrowings === undefined ? value.borrowed : 0) : value.legacyBorrowed;
   const borrowingTotal = borrowings.reduce((sum, item) => sum + item.amount, legacyBorrowed);
   if (!Number.isSafeInteger(borrowingTotal) || borrowingTotal !== value.borrowed) return null;
-  return { budget: value.budget, monthlyBudgets: (value.monthlyBudgets as MonthlyBudgets | undefined) || {}, periods: (Array.isArray(value.periods) ? value.periods : []) as CalculationPeriod[], borrowed: value.borrowed, legacyBorrowed, borrowings, people, expenses };
+  return { budget: value.budget, monthlyBudgets: (value.monthlyBudgets as MonthlyBudgets | undefined) || {}, periods: (Array.isArray(value.periods) ? value.periods.map(period => ({ ...period, balance: validPaise(period.balance) ? period.balance : 0 })) : []) as CalculationPeriod[], borrowed: value.borrowed, legacyBorrowed, borrowings, people, expenses };
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -137,10 +137,18 @@ export const GET: APIRoute = async ({ request }) => {
     }
     const legacyBorrowed = borrowings.filter(row => row.id === "total" || row.id === "legacy-total").reduce((sum, row) => sum + (Number(row.amountPaise) || 0), 0);
     const borrowingHistory = borrowings.filter(row => row.id !== "total" && row.id !== "legacy-total").map(row => ({ id: String(row.id), amount: Number(row.amountPaise) || 0, createdAt: String(row.createdAt || row.updatedAt || "") })).filter(row => validDate(row.createdAt));
+    const storedPeriods = Array.isArray(budget?.periods) ? budget.periods as CalculationPeriod[] : [];
+    const migratedPeriods = storedPeriods.map(period => ({ ...period, balance: validPaise(period.balance) ? period.balance : 0 }));
+    if (storedPeriods.some(period => !validPaise(period.balance))) {
+      await db.collection(COLLECTIONS.budgets).updateOne(
+        { userId },
+        { $set: { periods: migratedPeriods, updatedAt: new Date().toISOString() } }
+      );
+    }
     const state: MessculatorState = {
       budget: Number(budget?.budgetPaise) || 0,
       monthlyBudgets: isRecord(budget?.monthlyBudgets) ? Object.fromEntries(Object.entries(budget.monthlyBudgets).filter(([month, amount]) => validMonthKey(month) && validPaise(amount))) as MonthlyBudgets : {},
-      periods: Array.isArray(budget?.periods) ? budget.periods as CalculationPeriod[] : [],
+      periods: migratedPeriods,
       borrowed: borrowings.reduce((sum, row) => sum + (Number(row.amountPaise) || 0), 0),
       legacyBorrowed,
       borrowings: borrowingHistory.map(row => ({ ...row, ...(typeof borrowings.find(item => String(item.id) === row.id)?.lender === "string" ? { lender: String(borrowings.find(item => String(item.id) === row.id)?.lender).slice(0, 80) } : {}), ...(typeof borrowings.find(item => String(item.id) === row.id)?.periodId === "string" ? { periodId: String(borrowings.find(item => String(item.id) === row.id)?.periodId) } : {}) })),

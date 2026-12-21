@@ -36,13 +36,13 @@ messCulator uses five app-prefixed collections in the shared `hulksar` database:
 
 The API creates the collections and their indexes on the first authenticated messCulator request. Budget, people, expense, borrowing and split updates are committed together in a MongoDB transaction. Each query is scoped to the verified account's `userId`.
 
-### Monthly financial reports
+### Calculation-period financial reports
 
-- The month selector is the active workspace: each calendar month has its own starting budget, expense list, borrowing list, totals and report. New expenses and borrowings are recorded in the selected month; choosing an older month loads its records for review and editing.
+- The calculation selector is the active workspace: each user-created period has its own starting budget, independent balance, expense list, borrowing list, totals and report. New expenses and borrowings are recorded in the selected period; choosing an older period loads its records for review and editing.
 - Expense amounts/names and borrowing amounts/lender names can be edited or removed from their selected month. Changing an expense amount redistributes its saved allocation evenly across its existing recipients.
 - Borrowing transactions include an optional “Borrowed from” name. Leaving it blank is supported and existing borrowing records remain valid.
 - New borrowing transactions are stored individually with timestamps and an optional lender name. Old aggregate borrowing is preserved but is not attributed to a month because its historical transaction dates are unavailable.
-- Monthly budgets are stored as a month-keyed map in the existing per-user budget document; no new collection or destructive migration is required. Existing single-budget records are assigned to the current month on first load.
+- Each calculation period stores an independent `balance` alongside its starting budget in the existing per-user budget document. Balance is manually entered in integer paise and is not calculated from expenses, budget or borrowed money. Older period records are migrated idempotently to `balance: 0` on authenticated API reads; no new collection is required.
 
 ### App launcher preferences
 
@@ -57,7 +57,7 @@ The API creates the collections and their indexes on the first authenticated mes
 - Once synced, the budget is available on other devices after signing into the same Hulksar account.
 - Resetting the budget removes only that account's messCulator records; it does not touch another app's collections.
 - **Calculation periods are user-defined:** the user creates a new calculation whenever they choose, sets a required start date and optional end date, and may add an optional name. Every period has its own budget and its own expenses/borrowings; periods do not reset automatically at month boundaries. Existing month-based budgets and transactions are migrated into corresponding legacy periods on load.
-- **Export all data (.txt)** downloads a UTF-8 plain-text backup covering every calculation period, budgets, the shared people list, every expense and person-wise allocation, dated borrowing records and optional lender names, plus legacy undated borrowing. The export includes period summaries, ISO timestamps, stable record IDs, INR values with exact paise, and short explanations so a person or LLM can interpret it without the app. When signed in, export waits for the initial account sync to finish before generating the file; it does not upload the export anywhere.
+- **Export all data (.txt)** downloads a UTF-8 plain-text backup covering every calculation period, budgets and independent balances, the shared people list, every expense and person-wise allocation, dated borrowing records and optional lender names, plus legacy undated borrowing. The export includes period summaries, ISO timestamps, stable record IDs, INR values with exact paise, and short explanations so a person or LLM can interpret it without the app. When signed in, export waits for the initial account sync to finish before generating the file; it does not upload the export anywhere.
 
 ## Release verification note
 

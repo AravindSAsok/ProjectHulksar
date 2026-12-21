@@ -229,3 +229,15 @@ Append-only record of meaningful implementation and operational changes.
 - Vercel build logs confirm `npm run build` completed and the server/client bundles were generated successfully.
 - The change preserves legacy month budgets and transactions by migrating them into `legacy-YYYY-MM` periods, including months that contain transactions but had no saved budget. Existing expense splits, borrowing amounts, lender names and timestamps remain intact.
 - Local `npm run check`, standalone local `npm run build`, authenticated account migration/persistence tests and Android/desktop interaction tests were not run in this session. Complete those smoke tests before relying on the new flow for critical financial records.
+
+
+## 2026-12-21 — Independent balance for each messCulator calculation period
+
+- Goal: let the user save a separately maintained `balance` value for every calculation period, without deriving or conflating it with the starting budget, budget left, or available cash.
+- UI: added a Balance (₹) field to the existing budget editor and a Balance value to the selected-period budget summary. Editing one period loads/saves that period's own balance; selecting another period displays its own value. New periods and legacy local periods start at zero.
+- API/data: added validated `balance` to the period contract and persist it in the existing user-scoped `messculator_budgets.periods` array. Amounts use integer paise. Existing MongoDB periods missing the field are migrated idempotently to zero during authenticated GET, with the update filtered by verified `userId`. No collection or external database migration is needed; this is a backward-compatible document-schema migration.
+- Export: TXT export now includes each period's independent balance and explains that it is manually maintained and unrelated to calculated budget/cash totals.
+- Documentation: updated AGENTS.md, agent.md and README.md with the new data contract and migration behavior.
+- Verification: source-level inspection and patch-anchor validation only. Local `npm run check`, `npm run build`, tests, authenticated MongoDB migration/write/read, and UI browser testing were not run in this GitHub-connected session. GitHub Actions will be checked after commit.
+- Commit/deployment: pending commit to main; Vercel deployment status pending.
+- Remaining risks: confirm the first signed-in GET migrates existing periods and that saving/reloading balances across multiple periods works in an authenticated browser session.
