@@ -11,7 +11,7 @@ type Allocation = { personId: string; name: string; amount: number };
 type Expense = { id: string; name: string; amount: number; allocations: Allocation[]; createdAt: string; periodId?: string };
 type Borrowing = { id: string; amount: number; createdAt: string; lender?: string; periodId?: string };
 type MonthlyBudgets = Record<string, number>;
-type CalculationPeriod = { id: string; name: string; startDate: string; endDate: string; budget: number; balance?: number; legacyMonth?: string };
+type CalculationPeriod = { id: string; name: string; startDate: string; endDate: string; budget: number; balance?: number; notes?: string; legacyMonth?: string };
 type MessculatorState = { budget: number; monthlyBudgets?: MonthlyBudgets; periods?: CalculationPeriod[]; borrowed: number; legacyBorrowed: number; borrowings: Borrowing[]; people: Person[]; expenses: Expense[] };
 
 const COLLECTIONS = {
@@ -63,7 +63,7 @@ function parseState(value: unknown): MessculatorState | null {
   if (!isRecord(value) || !validPaise(value.budget) || !validPaise(value.borrowed) ||
       !Array.isArray(value.people) || value.people.length > 100 ||
       (value.monthlyBudgets !== undefined && (!isRecord(value.monthlyBudgets) || Object.entries(value.monthlyBudgets).length > 120 || Object.entries(value.monthlyBudgets).some(([month, amount]) => !validMonthKey(month) || !validPaise(amount)))) ||
-      (value.periods !== undefined && (!Array.isArray(value.periods) || value.periods.length > 500 || value.periods.some(period => !isRecord(period) || !validId(period.id) || typeof period.name !== "string" || period.name.length > 60 || typeof period.startDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.startDate) || (period.endDate !== "" && (typeof period.endDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.endDate) || period.endDate < period.startDate)) || !validPaise(period.budget) || (period.balance !== undefined && !validPaise(period.balance))))) ||
+      (value.periods !== undefined && (!Array.isArray(value.periods) || value.periods.length > 500 || value.periods.some(period => !isRecord(period) || !validId(period.id) || typeof period.name !== "string" || period.name.length > 60 || typeof period.startDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.startDate) || (period.endDate !== "" && (typeof period.endDate !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(period.endDate) || period.endDate < period.startDate)) || !validPaise(period.budget) || (period.balance !== undefined && !validPaise(period.balance)) || (period.notes !== undefined && (typeof period.notes !== "string" || period.notes.length > 20000))))) ||
       !Array.isArray(value.expenses) || value.expenses.length > 5000 ||
       (value.borrowings !== undefined && (!Array.isArray(value.borrowings) || value.borrowings.length > 5000)) ||
       (value.legacyBorrowed !== undefined && !validPaise(value.legacyBorrowed))) return null;
