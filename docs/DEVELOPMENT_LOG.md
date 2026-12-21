@@ -276,3 +276,16 @@ Append-only record of meaningful implementation and operational changes.
 - Verification limitations: no local workstation commands or authenticated browser interaction against the user's personal account were run. GitHub Actions passed the test, type-check and build steps.
 - Commit/deployment: application commit `c01413258a82e23b43614a264aeade7e028bb9fe` — https://github.com/AravindSAsok/ProjectHulksar/commit/c01413258a82e23b43614a264aeade7e028bb9fe; production deployment `dpl_5yYrAp5t23xBsFTsVDr3M2idtY3a` — https://projecthulksar.vercel.app.
 - Remaining risks: authenticated save/reload and period-switch interaction still need confirmation in a signed-in browser session.
+
+
+## 2026-12-21 — Dashboard ending balance and per-period notes
+
+- Request: remove the ending-balance modal and expose the optional period-close amount directly on the messCulator dashboard near Add an expense; add a Google Keep-like notes area with a Save notes button.
+- UI: added a dedicated ending-balance dashboard card with inline rupee input and Save balance action. Blank input clears the optional value. Removed the ending-balance modal and its event handlers. Added a session-notes card with a multiline text area, 20,000-character limit, and explicit Save notes button.
+- Content: notes are plain text and preserve Unicode, emojis, line breaks and pasted text. Each selected calculation period owns its own notes; switching periods loads the corresponding text.
+- Persistence: both values are stored on the existing period object in the existing per-user `messculator_budgets.periods` snapshot. Existing GET spreads stored period objects, and PUT validates/saves the periods array transactionally. Added API validation for optional notes up to 20,000 characters. No new collection or database migration.
+- Calculation isolation: ending balance and notes are display/record-only fields; no budget, expense, borrowing or available-cash calculation reads them.
+- Export: include per-period notes in the all-data TXT export.
+- Verification: pending GitHub Actions and Vercel checks. No authenticated browser session or real account write/read test has been run yet.
+- Commit/deployment: pending direct push to main.
+- Remaining risks: verify notes and ending balance persist after refresh and across period switching in an authenticated session.
