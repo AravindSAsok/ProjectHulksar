@@ -61,7 +61,7 @@ The API creates the collections and their indexes on the first authenticated mes
 
 ## Release verification note
 
-The latest messCulator user-defined calculation-period implementation was built successfully by Vercel for commit `98b26a0e54916da574e1bd37807b8a0c89bcbd08` and is deployed to the production alias `https://projecthulksar.vercel.app`. See `docs/DEVELOPMENT_LOG.md` for migration behavior and remaining manual smoke tests.
+The latest messCulator independent-balance implementation was built successfully by Vercel for commit `553dd56ac128abfafe595e2931789051dae0b8d4` and deployed to the production alias `https://projecthulksar.vercel.app`. See `docs/DEVELOPMENT_LOG.md` for the balance migration and remaining authenticated smoke tests.
 
 ## Progress tracking for contributors
 
