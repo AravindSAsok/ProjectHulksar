@@ -250,3 +250,15 @@ Append-only record of meaningful implementation and operational changes.
 - Local workstation commands were not run; CI supplied the automated test, Astro/TypeScript check and production build verification.
 - Feature commit/deployment: `553dd56ac128abfafe595e2931789051dae0b8d4` — https://github.com/AravindSAsok/ProjectHulksar/commit/553dd56ac128abfafe595e2931789051dae0b8d4; production alias https://projecthulksar.vercel.app.
 - Remaining risk: signed-in multi-period balance persistence and first-read MongoDB document migration require authenticated browser verification.
+
+
+## 2026-12-21 — Clarify messCulator ending balance and make it optional
+
+- Goal: correct the balance meaning. It is the manually entered amount remaining at the end of a calculation period/session, not a starting balance or a value used by the budget calculator.
+- UI: relabel the summary as “Ending balance”; change the editor copy and field label to “Ending balance (optional)”; remove the required constraint; leave the field blank for periods where the user has not recorded a closing amount; display “Not set” instead of ₹0.00 when absent. Newly created periods no longer initialize a balance value.
+- Behavior: saving a blank field removes only that period’s optional balance. Saving a value records integer paise on that period. The ending balance remains independent of budget-left, available cash, expenses, borrowing and all other calculations.
+- API/data: make the period balance optional in the TypeScript contract and preserve missing values through PUT/GET. Remove the GET migration that previously wrote balance zero for missing values. Existing numeric values are preserved; no collections, ownership rules or transaction behavior change.
+- Export/docs: export reports “Not entered” for periods without an ending balance. Updated AGENTS.md, agent.md and README.md to keep the repository handoff aligned.
+- Verification: pending GitHub Actions and Vercel deployment checks. No local runtime was available in this GitHub-connected workflow, so local `npm run check`, `npm run build`, authenticated persistence tests and browser interaction tests were not run here.
+- Commit/deployment: pending direct push to `main`; deployment SHA/status to be checked after push.
+- Remaining risk: older records that already contain a numeric balance are retained as entered; the app cannot infer whether an old zero was deliberately entered or was the former default.
